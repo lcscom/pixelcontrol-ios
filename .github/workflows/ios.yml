@@ -1,0 +1,36 @@
+name: iOS Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/ios-verify/verify.py
+      - name: Build unsigned ipa
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project ios/PixelAgent.xcodeproj -scheme PixelAgent -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" DEVELOPMENT_TEAM="" build | tee build/ios-build.log
+          APP="build/ios/Build/Products/Release-iphoneos/PixelAgent.app"
+          test -d "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          test -d "build/Payload/PixelAgent.app/PlugIns/PixelAgentBroadcast.appex"
+          (cd build && zip -qry ../PixelAgent-unsigned.ipa Payload)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelAgent-unsigned-ipa
+          path: PixelAgent-unsigned.ipa
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-v1.0.0-b${{ github.run_number }}"
+          gh release create "$TAG" PixelAgent-unsigned.ipa --title "PixelAgent iOS $TAG" --notes "Unsigned iOS 15.0+ build" || true
