@@ -130,6 +130,13 @@ enum PAJSON {
         return (value * p).rounded() / p
     }
 
+    static func clampDouble(_ value: Double, _ minValue: Double, _ maxValue: Double) -> Double {
+        if value.isNaN { return minValue }
+        if value < minValue { return minValue }
+        if value > maxValue { return maxValue }
+        return value
+    }
+
     static func has(_ obj: PAObject, _ key: String) -> Bool {
         return obj[key] != nil && !(obj[key] is NSNull)
     }

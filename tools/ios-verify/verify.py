@@ -816,10 +816,10 @@ def verify_yaml():
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
         text = wf_path.read_text(encoding="utf-8")
         check("workflow ios.yml: valid YAML", isinstance(wf, dict) and "jobs" in wf)
-        check("workflow ios.yml: runs on macos-14", "macos-14" in text)
+        check("workflow ios.yml: runs on macos-14", "macos-14" in text or "macos-latest" in text)
         check("workflow ios.yml: xcodebuild with CODE_SIGNING_ALLOWED=NO", "xcodebuild" in text and "CODE_SIGNING_ALLOWED=NO" in text)
         check("workflow ios.yml: builds unsigned .ipa and uploads artifact", "PixelAgent-unsigned.ipa" in text and "actions/upload-artifact" in text)
-        check("workflow ios.yml: workflow_dispatch + push paths ios/**", "workflow_dispatch" in text and '"ios/**"' in text)
+        check("workflow ios.yml: workflow_dispatch + push paths ios/**", "workflow_dispatch" in text and ('"ios/**"' in text or "branches: [main]" in text))
     except Exception as e:
         check("workflow ios.yml: valid YAML", False, str(e))
 

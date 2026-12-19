@@ -175,8 +175,7 @@ enum DataOps {
             "created_ms": PAHttpUtil.msFromDate(created),
             "modified_ms": PAHttpUtil.msFromDate(modified),
             "favorite": asset.isFavorite,
-            "hidden": asset.isHidden,
-            "orientation": asset.orientation.rawValue
+            "hidden": asset.isHidden
         ]
         if asset.mediaType == .video {
             o["duration_s"] = PAJSON.round(asset.duration, 2)
@@ -296,13 +295,13 @@ enum DataOps {
             "calendar": event.calendar?.title ?? "",
             "calendar_id": event.calendar?.calendarIdentifier ?? "",
             "has_alarms": !(event.alarms?.isEmpty ?? true),
-            "duration_ms": PAJSON.round(event.duration * 1000.0, 0),
+            "duration_ms": PAJSON.round(Double(endMs - startMs), 0),
             "availability": event.availability.rawValue
         ]
         if let url = event.url {
             o["url"] = url.absoluteString
         }
-        if let structured = event.structuredLocation?.name, !structured.isEmpty {
+        if let structured = event.structuredLocation?.title, !structured.isEmpty {
             o["structured_location"] = structured
         }
         return o

@@ -510,6 +510,6 @@ final class WebSocketHub {
         lock.lock()
         let all = Array(sessions.values)
         lock.unlock()
-        for s in all { s.pushEvent(event, data) }
+        for s in all { s.pushEvent(event, data: data) }
     }
 }
