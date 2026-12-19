@@ -1,0 +1,96 @@
+name: iOS Build (unsigned ipa)
+
+# TEMPLATE — copy this file to .github/workflows/ios.yml to activate it (GitHub App tokens
+# without the `workflows` permission cannot create files under .github/workflows/).
+#
+# PixelAgent iOS (iPhone 6s / iOS 15.0, no external packages).
+# NOTE: the repository is currently private and GitHub Actions billing is blocked, so this
+# workflow is checked in ready-to-run for when Actions is re-enabled or the repo is made public.
+# It never runs on its own unless Actions is active; trigger manually with workflow_dispatch.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned iPhoneOS app + ipa (macos-14)
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Verify project file
+        run: |
+          python3 tools/ios-verify/verify.py
+
+      - name: Build (unsigned, device SDK, iOS 15.0 target)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ios/PixelAgent.xcodeproj \
+            -scheme PixelAgent \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build | tee build/ios-build.log
+
+      - name: Show failures
+        if: failure()
+        run: |
+          grep -n -E "error:|failing|FAILED" build/ios-build.log | tail -n 60 || true
+
+      - name: Package unsigned .ipa
+        run: |
+          APP="build/ios/Build/Products/Release-iphoneos/PixelAgent.app"
+          test -d "$APP"
+          rm -rf build/Payload PixelAgent-unsigned.ipa
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          # sanity: broadcast extension must be embedded
+          test -d "build/Payload/PixelAgent.app/PlugIns/PixelAgentBroadcast.appex"
+          (cd build && zip -qry ../PixelAgent-unsigned.ipa Payload)
+          ls -lh PixelAgent-unsigned.ipa
+          shasum -a 256 PixelAgent-unsigned.ipa | tee PixelAgent-unsigned.ipa.sha256
+
+      - name: Upload unsigned ipa
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PixelAgent-unsigned-ipa
+          path: |
+            PixelAgent-unsigned.ipa
+            PixelAgent-unsigned.ipa.sha256
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: build/ios-build.log
+          retention-days: 7
+          if-no-files-found: ignore

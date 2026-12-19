@@ -1,0 +1,76 @@
+name: PixelAgent
+
+# XcodeGen 명세 (선택). 체크인된 ios/PixelAgent.xcodeproj 를 그대로 열어도 되고,
+# 필요하면 이 파일로 재생성할 수 있습니다:
+#   cd ios && xcodegen generate
+options:
+  bundleIdPrefix: app.withpic
+  deploymentTarget:
+    iOS: "15.0"
+  developmentLanguage: ko
+  createIntermediateGroups: true
+  groupSortPosition: top
+  xcodeVersion: "15.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    GENERATE_INFOPLIST_FILE: NO
+
+targets:
+  PixelAgent:
+    type: application
+    platform: iOS
+    sources:
+      - path: PixelAgent
+        excludes:
+          - Info.plist
+          - PixelAgent.entitlements
+    dependencies:
+      - target: PixelAgentBroadcast
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.withpic.pixelagent
+        PRODUCT_NAME: PixelAgent
+        INFOPLIST_FILE: PixelAgent/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PixelAgent/PixelAgent.entitlements
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+  PixelAgentBroadcast:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: PixelAgentBroadcast
+        excludes:
+          - Info.plist
+          - PixelAgentBroadcast.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.withpic.pixelagent.broadcast
+        PRODUCT_NAME: PixelAgentBroadcast
+        INFOPLIST_FILE: PixelAgentBroadcast/Info.plist
+        CODE_SIGN_ENTITLEMENTS: PixelAgentBroadcast/PixelAgentBroadcast.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        SWIFT_VERSION: "5.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+
+schemes:
+  PixelAgent:
+    build:
+      targets:
+        PixelAgent: all
+    run:
+      config: Debug
+    archive:
+      config: Release
