@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PixelAgent — iPhone 설치 (OTA)</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif; background: #0b1220; color: #e8eefc; }
+  main { max-width: 560px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  p.sub { margin: 0 0 26px; color: #9fb0d0; font-size: 15px; }
+  .card { background: #131d33; border: 1px solid #22314f; border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  a.install { display: block; text-align: center; background: #2f7cf6; color: #fff; text-decoration: none; font-size: 19px; font-weight: 700; padding: 17px 16px; border-radius: 14px; }
+  a.install:active { transform: scale(0.99); }
+  .hint { font-size: 13px; color: #8ea2c4; margin: 12px 0 0; line-height: 1.55; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; font-size: 14px; }
+  dt { color: #8ea2c4; }
+  dd { margin: 0; word-break: break-all; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  ol { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #c6d3ea; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PixelAgent</h1>
+  <p class="sub">iPhone 6s용 Ad-Hoc 서명 빌드 · iOS 15.0+ · v1.0.0</p>
+
+  <div class="card">
+    <a class="install" href="itms-services://?action=download-manifest&amp;url=https%3A%2F%2Flcscom.github.io%2Fpixelcontrol-ios%2Fmanifest.plist">iPhone에 설치</a>
+    <p class="hint">Safari에서 열어야 설치가 시작됩니다. 설치 전에 기기 UDID가 Apple Developer 계정에 등록되어 있어야 합니다.</p>
+  </div>
+
+  <div class="card">
+    <dl>
+      <dt>Bundle ID</dt><dd><code>app.withpic.pixelagent</code></dd>
+      <dt>버전</dt><dd>1.0.0 (1)</dd>
+      <dt>등록 기기</dt><dd>iPhone 6s · <code>4ec7876b…2cee7</code></dd>
+      <dt>빌드 파일</dt><dd><a href="https://github.com/lcscom/pixelcontrol-ios/releases/download/ios-v1.0.0-ota/PixelAgent.ipa" style="color:#79a8ff">PixelAgent.ipa</a></dd>
+      <dt>Manifest</dt><dd><a href="manifest.plist" style="color:#79a8ff">manifest.plist</a></dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <ol>
+      <li>이 페이지를 아이폰 <b>Safari</b>로 엽니다.</li>
+      <li><b>iPhone에 설치</b>를 누르고 확인 창에서 <b>설치</b>를 누릅니다.</li>
+      <li>설치 후 홈 화면의 PixelAgent를 신뢰하지 않으면 <b>설정 → 일반 → VPN 및 기기 관리</b>에서 개발자(Chungsu Lee)를 신뢰합니다.</li>
+      <li>방화벽·서버 접근 권한은 첫 실행 시 앱 안내에 따라 허용합니다.</li>
+    </ol>
+  </div>
+</main>
+</body>
+</html>
