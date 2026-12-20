@@ -17,8 +17,8 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
-    CODE_SIGN_STYLE: Automatic
-    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: "S7224PG95Q"
     TARGETED_DEVICE_FAMILY: "1,2"
     IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     GENERATE_INFOPLIST_FILE: NO
@@ -38,6 +38,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.withpic.pixelagent
+        PROVISIONING_PROFILE_SPECIFIER: "PixelAgent AdHoc"
         PRODUCT_NAME: PixelAgent
         INFOPLIST_FILE: PixelAgent/Info.plist
         CODE_SIGN_ENTITLEMENTS: PixelAgent/PixelAgent.entitlements
@@ -56,6 +57,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.withpic.pixelagent.broadcast
+        PROVISIONING_PROFILE_SPECIFIER: "PixelAgent Broadcast AdHoc"
         PRODUCT_NAME: PixelAgentBroadcast
         INFOPLIST_FILE: PixelAgentBroadcast/Info.plist
         CODE_SIGN_ENTITLEMENTS: PixelAgentBroadcast/PixelAgentBroadcast.entitlements
