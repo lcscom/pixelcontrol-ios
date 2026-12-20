@@ -34,3 +34,127 @@ jobs:
         run: |
           TAG="ios-v1.0.0-b${{ github.run_number }}"
           gh release create "$TAG" PixelAgent-unsigned.ipa --title "PixelAgent iOS $TAG" --notes "Unsigned iOS 15.0+ build" || true
+
+  signed-adhoc:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+
+      - name: Install signing certificate and provisioning profiles
+        env:
+          P12_BASE64: ${{ secrets.P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          PROFILE_APP_GZB64: ${{ secrets.PROFILE_APP_GZB64 }}
+          PROFILE_BCAST_GZB64: ${{ secrets.PROFILE_BCAST_GZB64 }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          EXISTING=$(security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"$//' | tr '\n' ' ')
+          security list-keychains -d user -s "$KEYCHAIN" $EXISTING
+          security default-keychain -s "$KEYCHAIN"
+          echo "$P12_BASE64" | base64 -D > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security -A
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES"
+          echo "$PROFILE_APP_GZB64" | base64 -D | gunzip > "$PROFILES/PixelAgent_AdHoc.mobileprovision"
+          echo "$PROFILE_BCAST_GZB64" | base64 -D | gunzip > "$PROFILES/PixelAgent_Broadcast_AdHoc.mobileprovision"
+          for p in "$PROFILES/PixelAgent_AdHoc.mobileprovision" "$PROFILES/PixelAgent_Broadcast_AdHoc.mobileprovision"; do
+            echo "== $p"
+            security cms -D -i "$p" > /tmp/profile-check.plist
+            plutil -extract Name raw /tmp/profile-check.plist
+            plutil -extract UUID raw /tmp/profile-check.plist
+            plutil -extract ProvisionedDevices xml1 -o - /tmp/profile-check.plist | grep -o "4ec7876b089dfec6ae19f88c32759b060bb2cee7"
+          done
+
+      - name: Archive (Ad-Hoc manual signing)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project ios/PixelAgent.xcodeproj -scheme PixelAgent -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/PixelAgent.xcarchive archive CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=S7224PG95Q CODE_SIGN_IDENTITY="Apple Distribution" | tee build/archive.log
+          grep -n -E "error:|CodeSign |Signing Identity" build/archive.log | tail -n 30 || true
+
+      - name: Export Ad-Hoc IPA
+        run: |
+          set -euo pipefail
+          cat > build/ExportOptions.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>ad-hoc</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>teamID</key><string>S7224PG95Q</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>app.withpic.pixelagent</key><string>PixelAgent AdHoc</string>
+              <key>app.withpic.pixelagent.broadcast</key><string>PixelAgent Broadcast AdHoc</string>
+            </dict>
+            <key>compileBitcode</key><false/>
+            <key>stripSwiftSymbols</key><true/>
+            <key>destination</key><string>export</string>
+          </dict>
+          </plist>
+          PLIST
+          rm -rf build/export
+          xcodebuild -exportArchive -archivePath build/PixelAgent.xcarchive -exportPath build/export -exportOptionsPlist build/ExportOptions.plist | tee build/export.log
+          ls -l build/export
+          test -f build/export/PixelAgent.ipa
+          cp build/export/PixelAgent.ipa PixelAgent.ipa
+          shasum -a 256 PixelAgent.ipa | tee PixelAgent.ipa.sha256
+
+      - name: Verify signed IPA
+        run: |
+          set -euo pipefail
+          rm -rf build/verify && mkdir -p build/verify && cd build/verify
+          unzip -q ../../PixelAgent.ipa
+          APP="Payload/PixelAgent.app"
+          APPEX="$APP/PlugIns/PixelAgentBroadcast.appex"
+          test -d "$APPEX"
+          codesign -dv --verbose=4 "$APP" 2>&1 | tee app-sign.txt
+          codesign -dv --verbose=4 "$APPEX" 2>&1 | tee appex-sign.txt
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -d --entitlements :- "$APP" > app-entitlements.plist 2>/dev/null
+          codesign -d --entitlements :- "$APPEX" > appex-entitlements.plist 2>/dev/null
+          security cms -D -i "$APP/embedded.mobileprovision" > app-profile.plist
+          security cms -D -i "$APPEX/embedded.mobileprovision" > appex-profile.plist
+          grep -q "app.withpic.pixelagent</string>" app-profile.plist
+          grep -q "S7224PG95Q.app.withpic.pixelagent.broadcast</string>" appex-profile.plist
+          grep -q "4ec7876b089dfec6ae19f88c32759b060bb2cee7" app-profile.plist
+          grep -q "4ec7876b089dfec6ae19f88c32759b060bb2cee7" appex-profile.plist
+          grep -q "group.app.withpic.pixelagent" app-entitlements.plist
+          grep -q "group.app.withpic.pixelagent" appex-entitlements.plist
+          echo "SIGNED_IPA_OK"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelAgent-ipa
+          path: |
+            PixelAgent.ipa
+            PixelAgent.ipa.sha256
+
+      - name: Publish OTA Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-v1.0.0-ota"
+          NOTES="Ad-Hoc signed PixelAgent 1.0.0 (iOS 15.0+) for registered devices including iPhone 6s. Install: https://lcscom.github.io/pixelcontrol-ios/"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" PixelAgent.ipa --clobber
+          else
+            gh release create "$TAG" PixelAgent.ipa --title "PixelAgent iOS 1.0.0 OTA (Ad-Hoc)" --notes "$NOTES"
+          fi
